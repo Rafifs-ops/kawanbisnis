@@ -12,6 +12,7 @@ use Livewire\Component;
 #[Title('AI Growth Diagnosis')]
 class DiagnosisShow extends Component
 {
+    // Menyimpan data diagnosis dan status nya
     public GrowthDiagnosis $diagnosis;
 
     public string $activeTab = 'summary';
@@ -47,8 +48,8 @@ class DiagnosisShow extends Component
     {
         $this->diagnosis->refresh()->load(['agentAnalyses', 'actionPlans']);
 
-        $this->isFailed = $this->diagnosis->status === 'failed';
-        $this->isProcessing = $this->diagnosis->status === 'processing';
+        $this->isFailed = $this->diagnosis->status === 'failed'; // output: boolean
+        $this->isProcessing = $this->diagnosis->status === 'processing'; // output: boolean
 
         $pipelineKeys = array_column(self::AGENT_PIPELINE, 'key');
 

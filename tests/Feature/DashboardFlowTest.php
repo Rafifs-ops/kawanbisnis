@@ -243,6 +243,25 @@ test('authenticated users can visit action plan page', function () {
     $response->assertOk();
 });
 
+test('action plan page marks plans as completed when check-in feedback exists', function () {
+    $user = User::factory()->create();
+    $passport = BusinessPassport::factory()->create(['user_id' => $user->id]);
+    $goal = GrowthGoal::factory()->create(['business_passport_id' => $passport->id]);
+    $diagnosis = GrowthDiagnosis::factory()->create(['growth_goal_id' => $goal->id]);
+    $completedPlan = ActionPlan::factory()->create(['growth_diagnosis_id' => $diagnosis->id]);
+    $pendingPlan = ActionPlan::factory()->create(['growth_diagnosis_id' => $diagnosis->id]);
+    CheckInFeedback::factory()->create([
+        'action_plan_id' => $completedPlan->id,
+    ]);
+    $this->actingAs($user);
+
+    $this->get(route('action-plan.index'))
+        ->assertOk()
+        ->assertSee('Sudah Ditandai Selesai')
+        ->assertSee(route('check-in.create', $pendingPlan), false)
+        ->assertDontSee(route('check-in.create', $completedPlan), false);
+});
+
 test('authenticated users can submit check-in feedback', function () {
     $user = User::factory()->create();
     $passport = BusinessPassport::factory()->create(['user_id' => $user->id]);

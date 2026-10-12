@@ -10,7 +10,7 @@ Laravel 13 + Livewire 4 (Flux UI) platform for UMKM AI growth diagnosis. User-fa
 composer setup       # deps + .env + key + migrate + npm install + build
 composer dev         # serve + queue:listen + Vite (needs Node 22+)
 composer test        # config:clear -> lint:check -> phpstan (lvl 7) -> pest
-composer ci:check    # tests only (skip lint/phpstan gate)
+composer ci:check    # same gate as `composer test` (only adds disableProcessTimeout)
 composer lint        # fix style with Pint
 composer types:check # PHPStan level 7
 ```
@@ -22,11 +22,12 @@ composer types:check # PHPStan level 7
 ## Architecture Notes
 
 - **No REST API** - All UI is full-page Livewire via `Route::livewire()` (`routes/web.php`). Components in `app/Livewire/`; Filament admin in `app/Filament/Resources/`.
-- **AI pipeline** - `ProcessGrowthDiagnosisJob` (3 tries, 300s timeout) runs 4 agents sequentially Analytics → Customer → Marketing → Strategy. It deletes prior `AgentAnalysis`/`ActionPlan` first, so retries are idempotent. Agents implement the `Laravel\Ai\` SDK (`laravel/ai`, not raw HTTP): `Agent`, `HasStructuredOutput` (schema), `HasTools` (`SimilaritySearch` for RAG). The job still `json_decode`s `$response->text` and expects a JSON object.
+- **AI pipeline** - `ProcessGrowthDiagnosisJob` (3 tries, 300s timeout) runs 4 agents sequentially Analytics → Customer → Marketing → Strategy. It deletes prior `AgentAnalysis`/`ActionPlan` first, so retries are idempotent. Agents implement the `Laravel\Ai\` SDK (`laravel/ai`, not raw HTTP): `Agent`, `HasStructuredOutput` (schema), `HasTools` (`SimilaritySearch` for RAG). The job still `json_decode`s `$response->text` and expects a JSON object. It requires a `BusinessSnapshot` to exist (latest snapshot of the diagnosis's passport), otherwise the diagnosis is marked `failed`.
 - **AI config is `config/ai.php`** - single source of truth for provider/model names. Current OpenRouter text model is `dots-studio/dots-3-note-preview:free`; embeddings `nvidia/nemotron-3-embed-1b:free`, 2048-dim.
 - **RAG** - `AgentKnowledge` stores per-agent-type embeddings. Marking an action plan "Tandai Selesai" saves the check-in as strategy knowledge, feeding future diagnoses.
-- **Admin** (`/admin`) - requires `users.is_admin = true`, which is not mass-assignable. Promote via `User::where('email', $x)->update(['is_admin' => true])`.
+- **Admin** (`/admin`) - requires `users.is_admin = true`, which is not mass-assignable. Tests: `User::factory()->admin()`. To promote a real user: `User::where('email', $x)->update(['is_admin' => true])`.
 - **Auth** - Fortify (passkeys + 2FA) + Google OAuth (`app/Http/Controllers/Auth/GoogleController.php`).
+- **Models** - fillability uses the PHP 8 attribute `#[Fillable([...])]` (not a `$fillable` property) on all models; follow that style for new models.
 
 ## Deployment (Docker)
 
@@ -36,12 +37,13 @@ composer types:check # PHPStan level 7
 
 ## Gotchas
 
-- **AI is always faked in tests** - never call real OpenRouter. Use `AnalyticsAgent::fake([...])` etc. (all 4 agents must be faked) and run the job with `ProcessGrowthDiagnosisJob::dispatchSync($diagnosis)`. `->preventStrayPrompts()` is used in idempotency tests. No `OPENROUTER_API_KEY` needed.
+- **AI is always faked in tests** - never call real OpenRouter. Use `AnalyticsAgent::fake([...])` etc. (all 4 agents must be faked) and run the job with `ProcessGrowthDiagnosisJob::dispatchSync($diagnosis)`. `->preventStrayPrompts()` is used in idempotency tests. Embeddings: `Embeddings::fake([...])`. No `OPENROUTER_API_KEY` needed. Test fixture chain for pipeline tests: `User` → `BusinessPassport` → `BusinessSnapshot` + `GrowthGoal` → `GrowthDiagnosis` (see `tests/Feature/ProcessGrowthDiagnosisJobTest.php`).
 - **Build tool is vite-plus** - use `npm run dev`/`build` (or `vp dev`/`build`), not bare `vite`.
 - `.npmrc` sets `ignore-scripts=true`, so npm postinstall scripts are skipped.
-- Feature tests get `RefreshDatabase` automatically (`tests/Pest.php`); Unit tests do not, so DB-touching Unit tests fail. Tests run sqlite `:memory:` with queue/cache/mail arrays (`phpunit.xml`).
-- Root-level `kawan-bisnis*` files are local libsql/Turso DB artifacts - do not commit them. `.ai/`, `.agents/`, and `.github/` are gitignored (Boost-generated).
-- `filament:upgrade` runs on composer autoload dump; `boost:update` runs on `composer update`.
+- Feature tests get `RefreshDatabase` automatically (`tests/Pest.php`); Unit tests do not, so DB-touching Unit tests fail. Tests run sqlite `:memory:` with `QUEUE_CONNECTION=sync` and array cache/mail/session (`phpunit.xml`).
+- Root-level `kawan-bisnis*` files are local libsql/Turso DB artifacts - do not commit them. `.ai/`, `.agents/`, and `.github/` are gitignored (Boost-generated) — including the GitHub Actions workflow `README.md` documents, which does not exist here.
+- `filament:upgrade` runs on composer autoload dump; `boost:update` runs on `composer update` (and rewrites the `<laravel-boost-guidelines>` block below — don't hand-edit it).
+- `database/seeders/AgentKnowledgeSeeder` calls the real embeddings API (needs `OPENROUTER_API_KEY`); it is **not** run by `DatabaseSeeder` (which only creates an admin user).
 
 ## Key Files
 

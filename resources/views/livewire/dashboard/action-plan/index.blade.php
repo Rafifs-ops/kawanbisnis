@@ -29,53 +29,68 @@
                     {{-- Action Plans in this Diagnosis --}}
                     <div class="space-y-4 ml-0 md:ml-11">
                         @foreach ($group['plans'] as $plan)
-                            <div class="rounded-2xl border border-kb-border bg-kb-surface-1 shadow-sm overflow-hidden">
+                            <div
+                                class="rounded-2xl border shadow-sm overflow-hidden {{ $plan->checkInFeedbacks->isNotEmpty() ? 'border-emerald-200 bg-emerald-50/30' : 'border-kb-border bg-kb-surface-1' }}">
                                 {{-- Plan Header --}}
                                 <div class="p-4 pb-4 sm:p-6 sm:pb-4">
                                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                         <div class="flex items-start gap-4 min-w-0">
                                             <div
                                                 class="w-10 h-10 rounded-full bg-gradient-to-br from-kb-blue-electric to-kb-blue-light text-white flex items-center justify-center text-lg font-bold shrink-0">
-                                                {{ $plan->priority_rank }}
+                                                {{ $plan['priority_rank'] }}
                                             </div>
                                             <div class="min-w-0">
                                                 <h3 class="font-display text-lg font-semibold text-kb-text-primary">
-                                                    {{ $plan->title }}</h3>
-                                                <p class="text-sm text-kb-text-secondary mt-1">{{ $plan->description }}
+                                                    {{ $plan['title'] }}</h3>
+                                                <p class="text-sm text-kb-text-secondary mt-1">{{ $plan['description'] }}
                                                 </p>
                                                 <div class="flex flex-wrap gap-2 mt-3">
                                                     <span
                                                         class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                        {{ $plan->timeline_days }} hari
+                                                        {{ $plan['timeline_days'] }} hari
                                                     </span>
-                                                    @if (isset($plan->target_kpi['metric']))
+                                                    @if (isset($plan['target_kpi']['metric']))
                                                         <span
                                                             class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-                                                            KPI: {{ $plan->target_kpi['metric'] }}
+                                                            KPI: {{ $plan['target_kpi']['metric'] }}
+                                                        </span>
+                                                    @endif
+                                                    @if ($plan->checkInFeedbacks->isNotEmpty())
+                                                        <span
+                                                            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor"
+                                                                viewBox="0 0 24 24">
+                                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                                    stroke-width="2"
+                                                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                            </svg>
+                                                            Sudah Ditandai Selesai
                                                         </span>
                                                     @endif
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <a href="{{ route('check-in.create', $plan->id) }}"
-                                            class="shrink-0 self-start sm:self-auto">
-                                            <button type="button"
-                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-kb-border bg-white text-xs font-medium text-kb-text-primary shadow-sm hover:bg-gray-50 transition-colors">
-                                                <svg class="w-4 h-4 text-emerald-500" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="2"
-                                                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                                Tandai Selesai
-                                            </button>
-                                        </a>
+                                        @if ($plan->checkInFeedbacks->isEmpty())
+                                            <a href="{{ route('check-in.create', $plan['id']) }}"
+                                                class="shrink-0 self-start sm:self-auto">
+                                                <button type="button"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-kb-border bg-white text-xs font-medium text-kb-text-primary shadow-sm hover:bg-gray-50 transition-colors">
+                                                    <svg class="w-4 h-4 text-emerald-500" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                    Tandai Selesai
+                                                </button>
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
 
                                 {{-- Steps Timeline --}}
-                                @if ($plan->steps && count($plan->steps) > 0)
+                                @if (! empty($plan['steps']) && count($plan['steps']) > 0)
                                     <div class="px-4 pb-6 sm:px-6" x-data="{ open: false }">
                                         <div class="border-t border-kb-border-subtle pt-4">
                                             <button type="button"
@@ -106,7 +121,7 @@
                                                     </div>
 
                                                     <div class="space-y-4">
-                                                        @foreach ($plan->steps as $stepIndex => $step)
+                                                        @foreach ($plan['steps'] as $stepIndex => $step)
                                                             @php
                                                                 $isToday =
                                                                     isset($step['date']) &&
@@ -119,7 +134,7 @@
                                                                     $step['date'] > now()->format('Y-m-d');
                                                             @endphp
                                                             <div class="relative flex items-start gap-4"
-                                                                wire:key="step-{{ $plan->id }}-{{ $stepIndex }}">
+                                                                wire:key="step-{{ $plan['id'] }}-{{ $stepIndex }}">
                                                                 {{-- Step Node --}}
                                                                 <div class="relative z-10 shrink-0">
                                                                     <div

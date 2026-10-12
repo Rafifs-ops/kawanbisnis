@@ -28,7 +28,7 @@ class ActionPlanIndex extends Component
 
         if ($passport) {
             $this->actionPlans = ActionPlan::whereHas('growthDiagnosis.growthGoal', fn ($q) => $q->where('business_passport_id', $passport->id))
-                ->with('growthDiagnosis')
+                ->with(['growthDiagnosis', 'checkInFeedbacks'])
                 ->orderBy('growth_diagnosis_id')
                 ->orderBy('priority_rank')
                 ->get();

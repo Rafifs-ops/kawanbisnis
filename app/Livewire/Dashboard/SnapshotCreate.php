@@ -76,8 +76,10 @@ class SnapshotCreate extends Component
         return $this->goal_type === 'Margin' ? 'percent' : 'nominal';
     }
 
+    // Proses Menjalankan AI
     public function submit(): void
     {
+        // Validasi Input
         $validated = $this->validate([
             'period_start' => 'required|date',
             'period_end' => 'required|date|after:period_start',
@@ -94,13 +96,14 @@ class SnapshotCreate extends Component
         /** @var BusinessPassport|null $passport */
         $passport = $user->businessPassport;
 
+        // Jika profil bisnis belum ada
         if (! $passport) {
             Flux::toast(variant: 'error', text: 'Silakan lengkapi Profil Bisnis terlebih dahulu.');
 
             return;
         }
 
-        // Create snapshot
+        // Buat data penjualan ke database
         /** @var BusinessSnapshot $snapshot */
         $snapshot = BusinessSnapshot::create([
             'business_passport_id' => $passport->id,
@@ -115,7 +118,7 @@ class SnapshotCreate extends Component
             ],
         ]);
 
-        // Create growth goal
+        // Buat data target/tujuan bisnis ke database
         /** @var GrowthGoal $goal */
         $goal = GrowthGoal::create([
             'business_passport_id' => $passport->id,
@@ -129,7 +132,7 @@ class SnapshotCreate extends Component
             'status' => 'active',
         ]);
 
-        // Create diagnosis
+        // Buat data diagnosis ke database, status proses untuk awal diagnosis
         /** @var GrowthDiagnosis $diagnosis */
         $diagnosis = GrowthDiagnosis::create([
             'growth_goal_id' => $goal->id,
@@ -137,7 +140,7 @@ class SnapshotCreate extends Component
             'summary_diagnosis' => 'Sedang diproses...',
         ]);
 
-        // Dispatch AI processing job
+        // Mulai Proses diagnosis, mengirimkan masing-masing job ke queue (melakukan proses diagnosis di belakang layar secara asinkron)
         ProcessGrowthDiagnosisJob::dispatch($diagnosis);
 
         Flux::toast(variant: 'success', text: 'Data berhasil dikirim! AI Growth Team sedang menganalisis bisnis Anda.');

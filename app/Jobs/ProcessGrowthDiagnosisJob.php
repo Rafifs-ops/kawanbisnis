@@ -40,9 +40,10 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
         $this->diagnosis->update(['status' => 'processing']);
 
         /** @var BusinessPassport $passport */
-        $passport = $this->diagnosis->growthGoal->businessPassport;
-        $snapshot = $passport->snapshots()->latest()->first();
+        $passport = $this->diagnosis->growthGoal->businessPassport; // Mengambil data profil bisnis
+        $snapshot = $passport->snapshots()->latest()->first(); // Mengambil data penjualan
 
+        // Jika snapshot tidak ada, maka diagnosis gagal
         if (! $snapshot) {
             $this->diagnosis->update([
                 'status' => 'failed',
@@ -54,8 +55,9 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
 
         // 1. Execute Analytics Agent
         $analyticsAgent = new AnalyticsAgent($snapshot);
-        $analyticsRes = $this->promptAgent($analyticsAgent, $analyticsAgent->buildPrompt(), 'analytics');
+        $analyticsRes = $this->promptAgent($analyticsAgent, $analyticsAgent->buildPrompt(), 'analytics'); // Request ke model LLM dan mendapatkan respon nya
 
+        // Menyimpan hasil respon model AI ke database, type: analytic
         AgentAnalysis::create([
             'growth_diagnosis_id' => $this->diagnosis->id,
             'agent_type' => 'analytics',
@@ -70,8 +72,9 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
 
         // 2. Execute Customer Agent
         $customerAgent = new CustomerAgent($snapshot);
-        $customerRes = $this->promptAgent($customerAgent, $customerAgent->buildPrompt(), 'customer');
+        $customerRes = $this->promptAgent($customerAgent, $customerAgent->buildPrompt(), 'customer'); // Request ke model LLM dan mendapatkan respon nya
 
+        // Menyimpan hasil respon model AI ke database, type: customer
         AgentAnalysis::create([
             'growth_diagnosis_id' => $this->diagnosis->id,
             'agent_type' => 'customer',
@@ -87,8 +90,9 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
 
         // 3. Execute Marketing Agent
         $marketingAgent = new MarketingAgent($snapshot, $passport);
-        $marketingRes = $this->promptAgent($marketingAgent, $marketingAgent->buildPrompt(), 'marketing');
+        $marketingRes = $this->promptAgent($marketingAgent, $marketingAgent->buildPrompt(), 'marketing'); // Request ke model LLM dan mendapatkan respon nya
 
+        // Menyimpan hasil respon model AI ke database, type: marketing
         AgentAnalysis::create([
             'growth_diagnosis_id' => $this->diagnosis->id,
             'agent_type' => 'marketing',
@@ -113,8 +117,9 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
         ];
 
         $strategyAgent = new StrategyAgent($multiAgentFindings, $passport->constraints ?? []);
-        $strategyRes = $this->promptAgent($strategyAgent, $strategyAgent->buildPrompt(), 'strategy');
+        $strategyRes = $this->promptAgent($strategyAgent, $strategyAgent->buildPrompt(), 'strategy'); // Request ke model LLM dan mendapatkan respon nya
 
+        // Menyimpan hasil respon model AI ke database, type: strategy
         AgentAnalysis::create([
             'growth_diagnosis_id' => $this->diagnosis->id,
             'agent_type' => 'strategy',
@@ -130,7 +135,7 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
             'confidence_score' => $strategyRes['confidence_score'] ?? 0.0,
         ]);
 
-        // 5. Save Top 3 Action Plans from recommendations
+        // Save Top 3 Action Plans from recommendations
         $today = Carbon::today();
         $recommendations = $strategyRes['recommendations'] ?? [];
         foreach ($recommendations as $index => $recommendation) {
@@ -149,7 +154,7 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
             ]);
         }
 
-        // 6. Update diagnosis with the strategy output
+        // 6. Update diagnosis with the strategy output (update data diagnosis). Ini akan tampil di halaman dahsboard/diagnosis
         $this->diagnosis->update([
             'status' => 'completed',
             'summary_diagnosis' => $strategyRes['business_diagnosis'] ?? '',
@@ -174,6 +179,10 @@ class ProcessGrowthDiagnosisJob implements ShouldQueue
             'summary_diagnosis' => 'Proses diagnosis gagal. Silakan coba lagi.',
         ]);
     }
+
+    /**
+     * HELPER FUNCTIONS
+     */
 
     /**
      * @param  array<string, mixed>  $strategyRes
