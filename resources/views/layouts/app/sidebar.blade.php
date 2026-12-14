@@ -10,13 +10,14 @@
     <div class="fixed inset-0 -z-10 bg-kb-white-ghost"></div>
 
     <div x-data="{ mobileNavOpen: false }" class="flex min-h-screen">
-        {{-- Desktop Sidebar --}}
+        {{-- Desktop Sidebar: persisted across wire:navigate visits so it is not re-rendered --}}
+        @persist('sidebar')
         <aside
             class="sticky top-0 h-screen w-64 bg-kb-blue-electric text-white hidden lg:flex flex-col justify-between p-4 sidebar-main">
             <div>
                 {{-- Logo --}}
                 <a href="{{ route('dashboard') }}" wire:navigate class="my-3 mx-auto flex items-center justify-center">
-                    <img src="/kawanbisnis-white.png" alt="" class="h-16 w-auto">
+                    <img src="/kawanbisnis-white.png" alt="Kawan Bisnis" class="h-16 w-auto">
                 </a>
 
                 <x-dashboard-nav />
@@ -27,6 +28,7 @@
                 <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
             </div>
         </aside>
+        @endpersist
 
         {{-- Mobile Navigation Drawer --}}
         <div x-cloak x-show="mobileNavOpen" class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
@@ -40,7 +42,7 @@
                 class="absolute inset-y-0 left-0 w-72 max-w-[85%] overflow-y-auto bg-kb-blue-electric p-4 text-white">
                 <div class="flex items-center justify-between">
                     <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center">
-                        <img src="/kawanbisnis-white.png" alt="" class="h-12 w-auto">
+                        <img src="/kawanbisnis-white.png" alt="Kawan Bisnis" class="h-12 w-auto">
                     </a>
                     <button type="button" @click="mobileNavOpen = false"
                         class="text-white/80 hover:text-white focus:outline-none" aria-label="Tutup menu">
@@ -128,6 +130,21 @@
     @endpersist
 
     @fluxScripts
+
+    <script data-navigate-once>
+        {{-- Mirror Livewire's wire:current state into aria-current for screen readers. --}}
+        (() => {
+            let syncAriaCurrent = () => requestAnimationFrame(() => {
+                document.querySelectorAll('[wire\\:navigate\\.hover], [wire\\:navigate]').forEach((link) => {
+                    link.hasAttribute('data-current')
+                        ? link.setAttribute('aria-current', 'page')
+                        : link.removeAttribute('aria-current')
+                })
+            })
+
+            document.addEventListener('livewire:navigated', syncAriaCurrent)
+        })()
+    </script>
 </body>
 
 </html>

@@ -1,4 +1,4 @@
-<div class="max-w-4xl mx-auto px-4 py-8" x-data="{ showAddProductModal: @entangle('showAddProductModal') }">
+<div class="mx-auto w-full max-w-4xl" x-data="{ showAddProductModal: @entangle('showAddProductModal') }">
 
     <!-- Header Halaman -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-6">
@@ -9,7 +9,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                 </svg>
-                Setup Awal Bisnis
+                Langkah 1 dari 3
             </div>
             <h1 class="font-display text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Profil Bisnis Anda</h1>
             <p class="text-sm text-gray-500 mt-1">Lengkapi informasi ini agar AI Agent dapat memberikan
@@ -110,9 +110,9 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Nama Bisnis <span
+                    <label for="field-business_name" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Nama Bisnis <span
                             class="text-red-500">*</span></label>
-                    <input type="text" wire:model="business_name" placeholder="Contoh: Warung Teh Manis"
+                    <input id="field-business_name" type="text" wire:model="business_name" placeholder="Contoh: Warung Teh Manis"
                         class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                     @error('business_name')
                         <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
@@ -120,9 +120,9 @@
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Jenis Bisnis <span
+                    <label for="field-business_type" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Jenis Bisnis <span
                             class="text-red-500">*</span></label>
-                    <select wire:model="business_type"
+                    <select id="field-business_type" wire:model="business_type"
                         class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
                         <option value="F&B">F&B (Makanan & Minuman)</option>
                         <option value="Fashion">Fashion & Pakaian</option>
@@ -133,18 +133,18 @@
             </div>
 
             <div class="space-y-1.5">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Target
+                <label for="field-target_customer" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Target
                     Pelanggan</label>
-                <input type="text" wire:model="target_customer"
+                <input id="field-target_customer" type="text" wire:model="target_customer"
                     placeholder="Contoh: Mahasiswa & Pekerja Kantoran 18-30 tahun"
                     class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                 <span class="text-[11px] text-gray-400">Siapa target utama pembeli produk Anda?</span>
             </div>
 
             <div class="space-y-1.5">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Deskripsi Singkat
+                <label for="field-business_description" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Deskripsi Singkat
                     Bisnis</label>
-                <textarea wire:model="business_description" rows="3"
+                <textarea id="field-business_description" wire:model="business_description" rows="3"
                     placeholder="Ceritakan singkat apa yang membuat produk Anda unik..."
                     class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all resize-y"></textarea>
             </div>
@@ -273,20 +273,20 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Budget Marketing
+                    <label for="field-marketing_budget" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Budget Marketing
                         / Bulan (Rp)</label>
                     <div class="relative">
                         <span
                             class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs text-gray-400 font-semibold">Rp</span>
-                        <input type="number" wire:model="marketing_budget" placeholder="0"
+                        <input id="field-marketing_budget" type="number" wire:model="marketing_budget" placeholder="0"
                             class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                     </div>
                 </div>
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Kapasitas Tim
+                    <label for="field-team_capacity" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Kapasitas Tim
                         (Jumlah Orang)</label>
                     <div class="relative">
-                        <input type="number" wire:model="team_capacity" placeholder="1"
+                        <input id="field-team_capacity" type="number" wire:model="team_capacity" placeholder="1"
                             class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                         <span
                             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs text-gray-400">Orang</span>
@@ -339,23 +339,23 @@
 
             <div class="space-y-4">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Nama
+                    <label for="field-new_product_name" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Nama
                         Produk</label>
-                    <input type="text" wire:model="new_product_name" placeholder="Contoh: Es Teh Jumbo"
+                    <input id="field-new_product_name" type="text" wire:model="new_product_name" placeholder="Contoh: Es Teh Jumbo"
                         class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1.5">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Harga Jual
+                        <label for="field-new_product_price" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Harga Jual
                             (Rp)</label>
-                        <input type="number" wire:model="new_product_price" placeholder="5000"
+                        <input id="field-new_product_price" type="number" wire:model="new_product_price" placeholder="5000"
                             class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                     </div>
                     <div class="space-y-1.5">
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Margin
+                        <label for="field-new_product_margin" class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Margin
                             (%)</label>
-                        <input type="number" wire:model="new_product_margin" placeholder="40"
+                        <input id="field-new_product_margin" type="number" wire:model="new_product_margin" placeholder="40"
                             class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
                     </div>
                 </div>

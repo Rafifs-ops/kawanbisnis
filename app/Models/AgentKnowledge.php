@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Laravel\Ai\Embeddings;
+use Throwable;
 
 /**
  * @property int $id
@@ -47,15 +49,31 @@ class AgentKnowledge extends Model
      * Find similar knowledge entries using in-memory cosine similarity.
      * Works with any database driver (SQLite, MySQL, Postgres).
      *
+     * Knowledge lookup is supplementary context for the agents, so an
+     * embeddings outage returns no matches instead of failing the diagnosis.
+     *
      * @return Collection<int, array<string, mixed>>
      */
     public static function findSimilar(string $agentType, string $query, int $limit = 5): Collection
     {
-        $response = Embeddings::for([$query])->generate();
-        $queryEmbedding = $response->embeddings[0];
+        $knowledge = static::where('agent_type', $agentType)->whereNotNull('embedding')->get();
 
-        return static::where('agent_type', $agentType)
-            ->get()
+        if ($knowledge->isEmpty()) {
+            return collect();
+        }
+
+        try {
+            $queryEmbedding = Embeddings::for([$query])->generate()->embeddings[0];
+        } catch (Throwable $exception) {
+            Log::warning('Knowledge similarity search skipped: embeddings unavailable', [
+                'agent_type' => $agentType,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return collect();
+        }
+
+        return $knowledge
             ->map(fn (AgentKnowledge $knowledge) => collect($knowledge->toArray())
                 ->merge(['similarity' => self::cosineSimilarity($queryEmbedding, $knowledge->embedding ?? [])])
                 ->all()

@@ -147,11 +147,11 @@ return [
             'key' => env('OPENROUTER_API_KEY'),
             'models' => [
                 'text' => [
-                    'default' => 'dots-studio/dots-3-note-preview:free',
+                    'default' => env('OPENROUTER_TEXT_MODEL', 'nvidia/nemotron-3.5-super-vl:free'),
                 ],
                 'embeddings' => [
-                    'default' => 'nvidia/nemotron-3-embed-1b:free',
-                    'dimensions' => 2048,
+                    'default' => env('OPENROUTER_EMBEDDINGS_MODEL', 'nvidia/nemotron-3.5-embed-1b:free'),
+                    'dimensions' => (int) env('OPENROUTER_EMBEDDINGS_DIMENSIONS', 2048),
                 ],
             ],
         ],

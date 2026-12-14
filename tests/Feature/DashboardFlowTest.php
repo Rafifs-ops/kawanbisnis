@@ -10,6 +10,7 @@ use App\Models\GrowthDiagnosis;
 use App\Models\GrowthGoal;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Blaze\Blaze;
 use Livewire\Livewire;
 
 test('authenticated users can visit the business passport page', function () {
@@ -199,7 +200,7 @@ test('sidebar uses brand blue electric background color', function () {
     expect($html)->toContain('bg-kb-blue-electric');
 });
 
-test('action plan page shows lihat action plan dropdown toggle', function () {
+test('action plan page shows lihat langkah-langkah dropdown toggle', function () {
     $user = User::factory()->create();
     $passport = BusinessPassport::factory()->create(['user_id' => $user->id]);
     $goal = GrowthGoal::factory()->create(['business_passport_id' => $passport->id]);
@@ -214,7 +215,7 @@ test('action plan page shows lihat action plan dropdown toggle', function () {
 
     $this->get(route('action-plan.index'))
         ->assertOk()
-        ->assertSee('Lihat Action Plan')
+        ->assertSee('Lihat Langkah-langkah')
         ->assertSee('x-collapse');
 });
 
@@ -310,4 +311,21 @@ test('check-in page shows feedback read-only after completed', function () {
         ->assertSee('Fokus Instagram lebih efektif.')
         ->assertDontSee('Simpan & Jadikan Knowledge')
         ->assertDontSee('wire:model="actual_result"');
+});
+
+test('app blade components are compiled by blaze', function () {
+    expect(Blaze::optimize()->shouldCompile(resource_path('views/components/dashboard-nav.blade.php')))->toBeTrue()
+        ->and(Blaze::optimize()->shouldCompile(resource_path('views/components/diagnosis-status-badge.blade.php')))->toBeTrue();
+});
+
+test('sidebar is persisted across navigation and prefetches links on hover', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    $html = $this->get(route('dashboard'))->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('x-persist="sidebar"')
+        ->toContain('wire:navigate.hover')
+        ->toContain('wire:current.exact="bg-white/20"');
 });

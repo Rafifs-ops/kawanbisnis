@@ -1,218 +1,215 @@
-<div class="max-w-4xl mx-auto px-4 py-8">
+@php
+    $inputClass = 'w-full rounded-xl border border-kb-border bg-kb-surface-2 px-4 py-2.5 text-sm text-kb-text-primary transition-all focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20';
+    $labelClass = 'block text-sm font-semibold text-kb-text-secondary';
+    $rupiah = fn ($value) => 'Rp' . number_format((float) ($value ?? 0), 0, ',', '.');
+@endphp
 
-    <!-- Header Halaman -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-6">
-        <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-2">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                </svg>
-                Langkah Kedua Setup
-            </div>
-            <h1 class="font-display text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Upload Data Penjualan & Target</h1>
-            <p class="text-sm text-gray-500 mt-1">Masukkan data penjualan beberapa bulan terakhir dan tentukan tujuan bisnis agar AI dapat merumuskan strategi.</p>
+<div class="mx-auto w-full max-w-4xl space-y-6">
+
+    {{-- Header --}}
+    <div class="border-b border-kb-border pb-6">
+        <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            <flux:icon name="chart-bar" class="size-3.5" />
+            Langkah 2 dari 3
         </div>
+        <h1 class="font-display text-2xl font-bold tracking-tight text-kb-text-primary sm:text-3xl">Data Penjualan & Tujuan Bisnis</h1>
+        <p class="mt-1 text-sm text-kb-text-muted">
+            Isi rekap penjualan beberapa bulan terakhir dan pilih tujuan Anda. AI Growth Team akan menganalisis dan
+            menyusun 3 rencana aksi prioritas.
+        </p>
     </div>
 
-    <!-- Form Utama -->
+    @unless ($this->hasPassport)
+        <div class="flex flex-col gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3">
+                <flux:icon name="exclamation-triangle" class="mt-0.5 size-5 shrink-0 text-amber-600" />
+                <div>
+                    <p class="text-sm font-semibold text-amber-900">Profil bisnis belum diisi</p>
+                    <p class="text-sm text-amber-800">AI membutuhkan profil bisnis Anda sebelum dapat menganalisis data penjualan.</p>
+                </div>
+            </div>
+            <a href="{{ route('passport.index') }}" wire:navigate
+                class="btn-gradient-primary inline-flex shrink-0 items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-white">
+                Isi Profil Bisnis
+            </a>
+        </div>
+    @endunless
+
     <form wire:submit="submit" class="space-y-6">
 
-        <!-- Kartu 1: Periode Data -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 space-y-6">
-            <div class="flex items-center gap-3 border-b border-gray-100 pb-4">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-sm">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
+        {{-- Card 1: period --}}
+        <section class="space-y-5 rounded-2xl border border-kb-border bg-white p-6 shadow-sm sm:p-8">
+            <div class="flex items-center gap-3 border-b border-kb-border-subtle pb-4">
+                <div class="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <flux:icon name="calendar" class="size-5" />
                 </div>
                 <div>
-                    <h2 class="font-display text-base font-semibold text-gray-900">Periode Data Penjualan</h2>
-                    <p class="text-xs text-gray-500">Rentang waktu rekapitulasi data yang Anda masukkan.</p>
+                    <h2 class="font-display text-base font-semibold text-kb-text-primary">1. Periode Data Penjualan</h2>
+                    <p class="text-xs text-kb-text-muted">Rentang waktu dari angka yang Anda masukkan di bawah.</p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Tanggal Mulai <span class="text-red-500">*</span></label>
-                    <input type="date" wire:model="period_start"
-                        class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-gray-800" />
+                    <label for="period_start" class="{{ $labelClass }}">Tanggal Mulai <span class="text-red-500">*</span></label>
+                    <input id="period_start" type="date" wire:model="period_start" class="{{ $inputClass }}" />
                     @error('period_start')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        <p class="text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Tanggal Akhir <span class="text-red-500">*</span></label>
-                    <input type="date" wire:model="period_end"
-                        class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-gray-800" />
+                    <label for="period_end" class="{{ $labelClass }}">Tanggal Akhir <span class="text-red-500">*</span></label>
+                    <input id="period_end" type="date" wire:model="period_end" class="{{ $inputClass }}" />
                     @error('period_end')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        <p class="text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Kartu 2: Metrik Penjualan -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 space-y-6">
-            <div class="flex items-center gap-3 border-b border-gray-100 pb-4">
-                <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shadow-sm">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
+        {{-- Card 2: sales metrics --}}
+        <section class="space-y-5 rounded-2xl border border-kb-border bg-white p-6 shadow-sm sm:p-8">
+            <div class="flex items-center gap-3 border-b border-kb-border-subtle pb-4">
+                <div class="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <flux:icon name="arrow-trending-up" class="size-5" />
                 </div>
                 <div>
-                    <h2 class="font-display text-base font-semibold text-gray-900">Metrik Kinerja Penjualan</h2>
-                    <p class="text-xs text-gray-500">Angka omzet dan jumlah transaksi selama periode tersebut.</p>
+                    <h2 class="font-display text-base font-semibold text-kb-text-primary">2. Angka Penjualan</h2>
+                    <p class="text-xs text-kb-text-muted">Total selama periode di atas. Perkiraan juga tidak apa-apa.</p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Total Revenue (Omzet)</label>
+                    <label for="revenue" class="{{ $labelClass }}">Total Omzet <span class="text-red-500">*</span></label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs text-gray-400 font-semibold">Rp</span>
-                        <input type="number" wire:model.live.debounce.500ms="revenue" placeholder="0"
-                            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-semibold text-kb-text-faint">Rp</span>
+                        <input id="revenue" type="number" inputmode="numeric" min="0" wire:model.live.debounce.500ms="revenue" placeholder="15000000"
+                            class="{{ $inputClass }} pl-10" />
                     </div>
+                    <p class="text-xs text-kb-text-muted">{{ $rupiah($revenue ?? 0) }}</p>
                     @error('revenue')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        <p class="text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Total Pesanan</label>
-                    <input type="number" wire:model.live.debounce.500ms="total_orders" placeholder="0"
-                        class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
+                    <label for="total_orders" class="{{ $labelClass }}">Jumlah Pesanan <span class="text-red-500">*</span></label>
+                    <input id="total_orders" type="number" inputmode="numeric" min="0" wire:model.live.debounce.500ms="total_orders" placeholder="150"
+                        class="{{ $inputClass }}" />
+                    <p class="text-xs text-kb-text-muted">Jumlah transaksi/nota.</p>
                     @error('total_orders')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        <p class="text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Rata-rata Nilai Pesanan (AOV)</label>
+                    <label for="aov" class="{{ $labelClass }}">Rata-rata Nilai Pesanan (AOV)</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs text-gray-400 font-semibold">Rp</span>
-                        <input type="number" value="{{ $this->averageOrderValue }}" readonly
-                            class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-100/70 text-gray-500 cursor-not-allowed font-semibold" />
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-semibold text-kb-text-faint">Rp</span>
+                        <input id="aov" type="number" value="{{ $this->averageOrderValue }}" readonly tabindex="-1"
+                            class="w-full cursor-not-allowed rounded-xl border border-kb-border bg-zinc-100 py-2.5 pl-10 pr-4 text-sm font-semibold text-kb-text-muted" />
                     </div>
-                    <p class="text-[11px] text-gray-400">Dihitung otomatis: Revenue / Total Pesanan</p>
+                    <p class="text-xs text-kb-text-muted">Dihitung otomatis: Omzet ÷ Jumlah Pesanan</p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-gray-50">
+            <div class="grid grid-cols-1 gap-5 border-t border-kb-border-subtle pt-5 md:grid-cols-2">
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Pelanggan Baru</label>
-                    <input type="number" wire:model="new_customers" placeholder="0"
-                        class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
+                    <label for="new_customers" class="{{ $labelClass }}">Pelanggan Baru <span class="font-normal text-kb-text-faint">(opsional)</span></label>
+                    <input id="new_customers" type="number" inputmode="numeric" min="0" wire:model="new_customers" placeholder="0" class="{{ $inputClass }}" />
+                    <p class="text-xs text-kb-text-muted">Pembeli yang baru pertama kali belanja.</p>
                 </div>
                 <div class="space-y-1.5">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Pelanggan Lama (Returning)</label>
-                    <input type="number" wire:model="returning_customers" placeholder="0"
-                        class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
+                    <label for="returning_customers" class="{{ $labelClass }}">Pelanggan Lama <span class="font-normal text-kb-text-faint">(opsional)</span></label>
+                    <input id="returning_customers" type="number" inputmode="numeric" min="0" wire:model="returning_customers" placeholder="0" class="{{ $inputClass }}" />
+                    <p class="text-xs text-kb-text-muted">Pembeli yang sudah pernah belanja sebelumnya (repeat order).</p>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Kartu 3: Target Pertumbuhan -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 space-y-6">
-            <div class="flex items-center gap-3 border-b border-gray-100 pb-4">
-                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shadow-sm">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
+        {{-- Card 3: growth goal --}}
+        <section class="space-y-5 rounded-2xl border border-kb-border bg-white p-6 shadow-sm sm:p-8">
+            <div class="flex items-center gap-3 border-b border-kb-border-subtle pb-4">
+                <div class="flex size-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
+                    <flux:icon name="bolt" class="size-5" />
                 </div>
                 <div>
-                    <h2 class="font-display text-base font-semibold text-gray-900">Target Pertumbuhan Bisnis</h2>
-                    <p class="text-xs text-gray-500">Pilih fokus utama yang ingin dicapai pada periode berikutnya.</p>
+                    <h2 class="font-display text-base font-semibold text-kb-text-primary">3. Tujuan Bisnis</h2>
+                    <p class="text-xs text-kb-text-muted">Apa fokus utama Anda untuk periode berikutnya?</p>
                 </div>
             </div>
 
-            <div class="space-y-3">
-                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Pilih Jenis Target</label>
-
-                <!-- Grid Pilihan Target dengan Desain Kartu Radio yang Menarik -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <label class="relative flex flex-col items-center justify-center p-4 rounded-2xl border border-gray-200 bg-white shadow-xs cursor-pointer hover:border-blue-300 hover:bg-blue-50/10 transition-all select-none group has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30 has-[:checked]:ring-2 has-[:checked]:ring-blue-600/20">
-                        <input type="radio" wire:model.live="goal_type" value="Increase Sales" class="sr-only" />
-                        <span class="text-xs font-bold text-gray-800 group-has-[:checked]:text-blue-700">Naikkan Omzet</span>
-                        <span class="text-[10px] text-gray-400 mt-1 text-center">Fokus total pendapatan</span>
-                    </label>
-
-                    <label class="relative flex flex-col items-center justify-center p-4 rounded-2xl border border-gray-200 bg-white shadow-xs cursor-pointer hover:border-blue-300 hover:bg-blue-50/10 transition-all select-none group has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30 has-[:checked]:ring-2 has-[:checked]:ring-blue-600/20">
-                        <input type="radio" wire:model.live="goal_type" value="Retention" class="sr-only" />
-                        <span class="text-xs font-bold text-gray-800 group-has-[:checked]:text-blue-700">Tingkatkan Retensi</span>
-                        <span class="text-[10px] text-gray-400 mt-1 text-center">Fokus loyalitas pelanggan</span>
-                    </label>
-
-                    <label class="relative flex flex-col items-center justify-center p-4 rounded-2xl border border-gray-200 bg-white shadow-xs cursor-pointer hover:border-blue-300 hover:bg-blue-50/10 transition-all select-none group has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30 has-[:checked]:ring-2 has-[:checked]:ring-blue-600/20">
-                        <input type="radio" wire:model.live="goal_type" value="AOV" class="sr-only" />
-                        <span class="text-xs font-bold text-gray-800 group-has-[:checked]:text-blue-700">Naikkan AOV</span>
-                        <span class="text-[10px] text-gray-400 mt-1 text-center">Fokus ukuran keranjang</span>
-                    </label>
-
-                    <label class="relative flex flex-col items-center justify-center p-4 rounded-2xl border border-gray-200 bg-white shadow-xs cursor-pointer hover:border-blue-300 hover:bg-blue-50/10 transition-all select-none group has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/30 has-[:checked]:ring-2 has-[:checked]:ring-blue-600/20">
-                        <input type="radio" wire:model.live="goal_type" value="Margin" class="sr-only" />
-                        <span class="text-xs font-bold text-gray-800 group-has-[:checked]:text-blue-700">Tingkatkan Margin</span>
-                        <span class="text-[10px] text-gray-400 mt-1 text-center">Fokus profitabilitas</span>
-                    </label>
+            <fieldset class="space-y-3">
+                <legend class="sr-only">Pilih jenis tujuan</legend>
+                @php
+                    $goalOptions = [
+                        'Increase Sales' => ['Naikkan Omzet', 'Fokus total pendapatan'],
+                        'Retention' => ['Tingkatkan Retensi', 'Fokus loyalitas pelanggan'],
+                        'AOV' => ['Naikkan AOV', 'Fokus nilai per transaksi'],
+                        'Margin' => ['Tingkatkan Margin', 'Fokus keuntungan'],
+                    ];
+                @endphp
+                <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    @foreach ($goalOptions as $value => [$title, $hint])
+                        <label class="group relative flex cursor-pointer select-none flex-col items-center justify-center rounded-2xl border border-kb-border bg-white p-4 text-center transition-all hover:border-blue-300 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/50 has-[:checked]:ring-2 has-[:checked]:ring-blue-600/20 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500">
+                            <input type="radio" wire:model.live="goal_type" value="{{ $value }}" class="sr-only" />
+                            <span class="text-sm font-bold text-kb-text-primary group-has-[:checked]:text-blue-700">{{ $title }}</span>
+                            <span class="mt-1 text-xs text-kb-text-muted">{{ $hint }}</span>
+                        </label>
+                    @endforeach
                 </div>
-            </div>
+            </fieldset>
 
-            <!-- Input Dinamis Target -->
             @unless ($this->isTargetInputHidden())
-                <div class="space-y-1.5 pt-2 animate-fade-in">
+                <div class="animate-fade-in space-y-1.5 pt-2">
                     @if ($this->targetUnit() === 'percent')
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Target Margin (%)</label>
-                        <input type="number" wire:model.live="target_value" placeholder="25" step="0.01" min="0" max="100"
-                            class="w-full px-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
-                    @elseif ($goal_type === 'AOV')
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Target AOV (Rp)</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs text-gray-400 font-semibold">Rp</span>
-                            <input type="number" wire:model.live="target_value" placeholder="0" min="0"
-                                class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
-                        </div>
+                        <label for="target_value" class="{{ $labelClass }}">Target Margin (%)</label>
+                        <input id="target_value" type="number" wire:model.live="target_value" placeholder="25" step="0.01" min="0" max="100" class="{{ $inputClass }}" />
+                        <p class="text-xs text-kb-text-muted">Persentase keuntungan dari omzet yang ingin dicapai.</p>
                     @else
-                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600">Target Omzet (Rp)</label>
+                        <label for="target_value" class="{{ $labelClass }}">{{ $goal_type === 'AOV' ? 'Target AOV (Rp)' : 'Target Omzet (Rp)' }}</label>
                         <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-xs text-gray-400 font-semibold">Rp</span>
-                            <input type="number" wire:model.live="target_value" placeholder="0" min="0"
-                                class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all" />
+                            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-xs font-semibold text-kb-text-faint">Rp</span>
+                            <input id="target_value" type="number" inputmode="numeric" wire:model.live.debounce.500ms="target_value" placeholder="0" min="0" class="{{ $inputClass }} pl-10" />
                         </div>
+                        <p class="text-xs text-kb-text-muted">{{ $rupiah($target_value ?? 0) }}</p>
                     @endif
                     @error('target_value')
-                        <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                        <p class="text-xs text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
             @else
-                <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100 flex items-center gap-3">
-                    <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <p class="text-xs text-blue-900 leading-relaxed">
-                        Retensi pelanggan tidak membutuhkan target angka spesifik — AI akan otomatis fokus menganalisis *churn rate* dan loyalitas pelanggan Anda.
+                <div class="flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+                    <flux:icon name="information-circle" class="size-5 shrink-0 text-blue-600" />
+                    <p class="text-sm leading-relaxed text-blue-900">
+                        Retensi pelanggan tidak membutuhkan target angka spesifik — AI akan otomatis fokus menganalisis
+                        <em>churn rate</em> dan loyalitas pelanggan Anda.
                     </p>
                 </div>
             @endunless
-        </div>
+        </section>
 
-        <!-- Tombol Aksi Bawah -->
-        <div class="flex items-center justify-end gap-3 pt-2">
-            <a href="{{ route('dashboard') }}">
-                <button type="button"
-                    class="px-6 py-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 shadow-xs hover:bg-gray-50 transition-colors">
+        {{-- Actions --}}
+        <div class="flex flex-col-reverse items-stretch gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+            <p class="flex items-center gap-1.5 text-xs text-kb-text-muted">
+                <flux:icon name="clock" class="size-4" />
+                Analisis AI biasanya selesai dalam 1–3 menit.
+            </p>
+            <div class="flex flex-col-reverse gap-3 sm:flex-row">
+                <a href="{{ route('dashboard') }}" wire:navigate
+                    class="inline-flex items-center justify-center rounded-xl border border-kb-border bg-white px-6 py-3 text-sm font-semibold text-kb-text-secondary transition-colors hover:bg-kb-surface-2">
                     Batal
+                </a>
+                <button type="submit" @disabled(! $this->hasPassport)
+                    class="btn-gradient-primary inline-flex items-center justify-center gap-2 rounded-xl px-8 py-3 text-sm font-semibold text-white shadow-md transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                    wire:loading.attr="disabled">
+                    <flux:icon.loading wire:loading wire:target="submit" class="size-4" />
+                    <flux:icon name="sparkles" wire:loading.remove wire:target="submit" class="size-4" />
+                    <span wire:loading.remove wire:target="submit">Mulai Analisis AI</span>
+                    <span wire:loading wire:target="submit">Mengirim data...</span>
                 </button>
-            </a>
-            <button type="submit"
-                class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 inline-flex items-center gap-2 px-8 py-3 rounded-xl text-xs font-semibold text-white shadow-md shadow-blue-500/20 hover:opacity-95 disabled:opacity-50 transition-all"
-                wire:loading.attr="disabled">
-                <svg wire:loading wire:target="submit" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span wire:loading.remove wire:target="submit">Mulai Analisis AI Sekarang</span>
-                <span wire:loading wire:target="submit">Sedang Memproses Data...</span>
-            </button>
+            </div>
         </div>
     </form>
 </div>

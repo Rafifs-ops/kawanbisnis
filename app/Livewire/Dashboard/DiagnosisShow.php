@@ -21,6 +21,15 @@ class DiagnosisShow extends Component
 
     public bool $isFailed = false;
 
+    /**
+     * True when a diagnosis has shown no progress for longer than the job can
+     * run, e.g. because no queue worker is consuming the queue.
+     */
+    public bool $isStalled = false;
+
+    /** Minutes without progress before a processing diagnosis counts as stalled. */
+    public const STALLED_AFTER_MINUTES = 10;
+
     /** @var list<array{key: string, name: string, role: string, icon: string, color: string, status: string}> */
     public array $agents = [];
 
@@ -62,6 +71,11 @@ class DiagnosisShow extends Component
 
         $this->completedCount = $completedKeys->count();
 
+        $lastActivity = $this->diagnosis->agentAnalyses->max('created_at') ?? $this->diagnosis->updated_at;
+        $this->isStalled = $this->isProcessing
+            && $lastActivity !== null
+            && $lastActivity->lt(now()->subMinutes(self::STALLED_AFTER_MINUTES));
+
         $runningFound = false;
         $this->agents = array_map(function (array $agent) use ($completedKeys, &$runningFound): array {
             $status = 'waiting';
@@ -81,7 +95,9 @@ class DiagnosisShow extends Component
 
     public function retry(): void
     {
-        if ($this->diagnosis->status !== 'failed') {
+        $this->refreshStatus();
+
+        if (! $this->isFailed && ! $this->isStalled) {
             return;
         }
 

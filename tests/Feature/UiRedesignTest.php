@@ -64,7 +64,8 @@ test('dashboard shows tujuan bisnis next to the title when active goal exists', 
     $this->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Tujuan Bisnis')
-        ->assertSee('Increase Sales');
+        ->assertSee('Naikkan Omzet')
+        ->assertDontSee('Increase Sales');
 });
 
 test('first passport save shows next step to fill sales data', function () {
@@ -166,4 +167,36 @@ test('completed diagnosis result shows ordered sections without daily step detai
         ->assertSee('Lihat Action Plan')
         ->assertDontSee('Langkah harian')
         ->assertDontSee('Langkah-langkah Detail');
+});
+
+test('dashboard timeline marks past steps without a check-in as overdue instead of done', function () {
+    $user = User::factory()->create();
+    $passport = BusinessPassport::factory()->create(['user_id' => $user->id]);
+    $goal = GrowthGoal::factory()->create(['business_passport_id' => $passport->id]);
+    $diagnosis = GrowthDiagnosis::factory()->create(['growth_goal_id' => $goal->id, 'status' => 'completed']);
+    ActionPlan::factory()->create([
+        'growth_diagnosis_id' => $diagnosis->id,
+        'steps' => [
+            ['day_offset' => 0, 'title' => 'Langkah kemarin', 'description' => 'x', 'date' => now()->subDay()->format('Y-m-d')],
+        ],
+    ]);
+    $this->actingAs($user);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Langkah kemarin')
+        ->assertSee('Terlewat');
+});
+
+test('diagnosis history shows the goal in Indonesian', function () {
+    $user = User::factory()->create();
+    $passport = BusinessPassport::factory()->create(['user_id' => $user->id]);
+    $goal = GrowthGoal::factory()->create(['business_passport_id' => $passport->id, 'goal_type' => 'Retention']);
+    GrowthDiagnosis::factory()->create(['growth_goal_id' => $goal->id, 'status' => 'completed']);
+    $this->actingAs($user);
+
+    $this->get(route('diagnosis.history'))
+        ->assertOk()
+        ->assertSee('Tingkatkan Retensi')
+        ->assertDontSee('>Retention<', false);
 });

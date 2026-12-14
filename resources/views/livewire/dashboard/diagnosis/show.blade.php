@@ -1,39 +1,31 @@
-<div class="flex h-full w-full flex-1 flex-col gap-6">
+<div class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6">
     {{-- Header --}}
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h1 class="font-display text-2xl font-bold text-kb-text-primary">AI Growth Diagnosis</h1>
+            <a href="{{ route('diagnosis.history') }}" wire:navigate
+                class="mb-1 inline-flex items-center gap-1 text-xs font-semibold text-kb-text-muted hover:text-kb-blue-electric">
+                <flux:icon name="arrow-left" class="size-3.5" />
+                Riwayat Diagnosis
+            </a>
+            <h1 class="font-display text-2xl font-bold text-kb-text-primary">Hasil Diagnosis AI</h1>
             <flux:text class="text-kb-text-muted">
-                Goal: {{ $diagnosis->growthGoal->goal_type }} &middot;
-                {{ $diagnosis->created_at->diffForHumans() }}
+                Tujuan: {{ $diagnosis->growthGoal->goalLabel() }} &middot;
+                {{ $diagnosis->created_at->translatedFormat('d M Y, H:i') }}
+                ({{ $diagnosis->created_at->diffForHumans() }})
             </flux:text>
         </div>
-        <div class="flex items-center gap-2">
-            <!-- Link Secondary: Riwayat Diagnosis -->
-            <a href="{{ route('diagnosis.history') }}" wire:navigate
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 hover:text-gray-900 rounded-xl transition-all">
-                <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>Riwayat Diagnosis</span>
+        @if ($diagnosis->status === 'completed')
+            <a href="{{ route('snapshot.create') }}" wire:navigate
+                class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-kb-border bg-white px-4 py-2.5 text-sm font-semibold text-kb-text-primary transition-colors hover:bg-kb-surface-2">
+                <flux:icon name="arrow-path" class="size-4" />
+                Diagnosis Ulang dengan Data Baru
             </a>
-
-            <!-- Link Back: Kembali -->
-            <a href="{{ route('dashboard') }}"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all border border-blue-100">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-                <span>Kembali</span>
-            </a>
-        </div>
+        @endif
     </div>
 
     @if ($isFailed)
         {{-- ═══ Diagnosis Failed — notify + retry ═══ --}}
-        <div wire:poll.5s="refreshStatus">
+        <div>
             <flux:card class="p-6 rounded-2xl border-red-300 bg-red-50 mb-6">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div class="flex items-start gap-4">
@@ -45,7 +37,8 @@
                             <flux:heading level="2" class="font-display text-lg font-bold text-kb-text-primary">
                                 Diagnosis Gagal</flux:heading>
                             <flux:text class="text-sm text-kb-text-muted">
-                                Proses agen AI tidak dapat menyelesaikan diagnosis. Silakan coba lagi.
+                                Agen AI tidak dapat menyelesaikan diagnosis — biasanya karena layanan AI sedang sibuk.
+                                Data Anda tetap tersimpan, cukup klik "Coba Lagi".
                             </flux:text>
                             @if ($diagnosis->summary_diagnosis && $diagnosis->summary_diagnosis !== 'Sedang diproses...')
                                 <flux:text class="text-xs text-red-700 mt-1 block">{{ $diagnosis->summary_diagnosis }}
@@ -90,6 +83,28 @@
     @elseif ($isProcessing)
         {{-- ═══ Live Process — timeline on the left, cards in one column on the right ═══ --}}
         <div wire:poll.3s="refreshStatus">
+            @if ($isStalled)
+                <flux:card class="mb-6 rounded-2xl border-amber-300 bg-amber-50 p-5">
+                    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex items-start gap-3">
+                            <flux:icon name="exclamation-triangle" class="mt-0.5 size-5 shrink-0 text-amber-600" />
+                            <div>
+                                <p class="text-sm font-semibold text-amber-900">Proses tampaknya tertahan</p>
+                                <p class="text-sm text-amber-800">
+                                    Belum ada kemajuan selama lebih dari {{ \App\Livewire\Dashboard\DiagnosisShow::STALLED_AFTER_MINUTES }} menit.
+                                    Anda dapat mengulang diagnosis tanpa mengisi data lagi.
+                                </p>
+                            </div>
+                        </div>
+                        <flux:button wire:click="retry" wire:loading.attr="disabled" variant="primary"
+                            class="btn-gradient-primary shrink-0 rounded-xl">
+                            <span wire:loading.remove wire:target="retry">Ulangi Diagnosis</span>
+                            <span wire:loading wire:target="retry">Memproses...</span>
+                        </flux:button>
+                    </div>
+                </flux:card>
+            @endif
+
             {{-- Progress summary --}}
             <flux:card class="p-5 rounded-2xl border-kb-border bg-kb-surface-1 mb-6">
                 <div class="flex items-start gap-4">
@@ -113,6 +128,10 @@
                             @else
                                 Semua analisis selesai — merangkum hasil diagnosis...
                             @endif
+                        </flux:text>
+                        <flux:text class="mt-1 text-xs text-kb-text-faint">
+                            Biasanya selesai dalam 1–3 menit. Anda boleh meninggalkan halaman ini — hasilnya akan
+                            tersimpan di Riwayat Diagnosis.
                         </flux:text>
 
                         <div class="mt-4">
@@ -347,8 +366,7 @@
                 <div
                     class="w-8 h-8 rounded-full bg-kb-blue-electric/10 border border-kb-blue-electric/20 text-kb-blue-electric flex items-center justify-center text-sm font-bold">
                     2</div>
-                <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Dasar
-                    Analisis</flux:heading>
+                <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Dasar Analisis</flux:heading>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="rounded-xl border border-kb-border bg-kb-surface-2 p-4">
@@ -364,10 +382,10 @@
                     </div>
                 </div>
                 <div class="rounded-xl border border-kb-border bg-kb-surface-2 p-4">
-                    <flux:text class="text-xs font-semibold text-kb-text-muted uppercase tracking-wide">Target Bisnis
+                    <flux:text class="text-xs font-semibold text-kb-text-muted uppercase tracking-wide">Tujuan Bisnis
                     </flux:text>
                     <div class="text-sm font-semibold text-kb-text-primary mt-1">
-                        {{ $diagnosis->growthGoal->goal_type }}</div>
+                        {{ $diagnosis->growthGoal->goalLabel() }}</div>
                     @if (!empty($diagnosis->growthGoal->target_metrics['target']))
                         @php
                             $goalUnit = $diagnosis->growthGoal->target_metrics['unit'] ?? 'nominal';
@@ -430,8 +448,7 @@
                 <div
                     class="w-8 h-8 rounded-full bg-kb-blue-electric/10 border border-kb-blue-electric/20 text-kb-blue-electric flex items-center justify-center text-sm font-bold">
                     3</div>
-                <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Temuan
-                    &amp; Dugaan Penyebab</flux:heading>
+                <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Temuan &amp; Dugaan Penyebab</flux:heading>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -478,8 +495,7 @@
                     <div
                         class="w-8 h-8 rounded-full bg-kb-blue-electric text-white flex items-center justify-center text-sm font-bold">
                         4</div>
-                    <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Tiga
-                        Rekomendasi Utama</flux:heading>
+                    <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Tiga Rekomendasi Utama</flux:heading>
                 </div>
                 <div class="space-y-4">
                     @foreach ($diagnosis->actionPlans->sortBy('priority_rank')->take(3) as $plan)
@@ -522,12 +538,10 @@
                         <flux:text class="text-sm text-kb-text-muted">Detail langkah harian tersedia di halaman Action
                             Plan.</flux:text>
                     </div>
-                    <a href="{{ route('action-plan.index') }}" wire:navigate>
-                        <flux:button variant="primary" class="btn-gradient-primary rounded-xl">
-                            Lihat Action Plan
-                            <flux:icon name="arrow-right" class="w-4 h-4 ml-1" />
-                        </flux:button>
-                    </a>
+                    <flux:button :href="route('action-plan.index')" wire:navigate variant="primary"
+                        icon:trailing="arrow-right" class="btn-gradient-primary rounded-xl">
+                        Lihat Action Plan
+                    </flux:button>
                 </div>
             </flux:card>
         @endif

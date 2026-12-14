@@ -36,6 +36,15 @@ class SnapshotCreate extends Component
     public bool $isProcessing = false;
 
     #[Computed]
+    public function hasPassport(): bool
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        return $user->businessPassport()->exists();
+    }
+
+    #[Computed]
     public function averageOrderValue(): float
     {
         return $this->calculateAverageOrderValue();

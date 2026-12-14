@@ -16,7 +16,7 @@ class ActionPlanIndex extends Component
     /** @var Collection<int, ActionPlan> */
     public Collection $actionPlans;
 
-    /** @var array<int, array{id: int, number: int, created_at: string, plans: Collection<int, ActionPlan>}> */
+    /** @var array<int, array{id: int, number: int, created_at: string, goal: string, plans: Collection<int, ActionPlan>}> */
     public array $groupedPlans = [];
 
     public function mount(): void
@@ -28,7 +28,7 @@ class ActionPlanIndex extends Component
 
         if ($passport) {
             $this->actionPlans = ActionPlan::whereHas('growthDiagnosis.growthGoal', fn ($q) => $q->where('business_passport_id', $passport->id))
-                ->with(['growthDiagnosis', 'checkInFeedbacks'])
+                ->with(['growthDiagnosis.growthGoal', 'checkInFeedbacks'])
                 ->orderBy('growth_diagnosis_id')
                 ->orderBy('priority_rank')
                 ->get();
@@ -42,7 +42,7 @@ class ActionPlanIndex extends Component
 
     /**
      * @param  Collection<int, ActionPlan>  $plans
-     * @return array<int, array{id: int, number: int, created_at: string, plans: Collection<int, ActionPlan>}>
+     * @return array<int, array{id: int, number: int, created_at: string, goal: string, plans: Collection<int, ActionPlan>}>
      */
     private function groupByDiagnosis(Collection $plans): array
     {
@@ -54,7 +54,8 @@ class ActionPlanIndex extends Component
             $result[] = [
                 'id' => $diagnosisId,
                 'number' => $number,
-                'created_at' => $diagnosisPlans->first()->growthDiagnosis?->created_at?->format('d M Y H:i') ?? '-',
+                'created_at' => $diagnosisPlans->first()->growthDiagnosis?->created_at?->translatedFormat('d M Y, H:i') ?? '-',
+                'goal' => $diagnosisPlans->first()->growthDiagnosis->growthGoal->goalLabel(),
                 'plans' => $diagnosisPlans->sortBy('priority_rank'),
             ];
             $number--;

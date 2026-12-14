@@ -1,4 +1,4 @@
-<div class="flex h-full w-full flex-1 flex-col gap-6">
+<div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <flux:heading level="1" class="font-display text-2xl font-bold text-kb-text-primary">Tandai Selesai</flux:heading>
@@ -6,8 +6,10 @@
                 Laporkan hasil eksekusi action plan: {{ $actionPlan->title }}
             </flux:text>
         </div>
-        <a href="{{ route('dashboard') }}" class="text-sm font-medium text-kb-blue-electric hover:underline">
-            Kembali
+        <a href="{{ route('action-plan.index') }}" wire:navigate
+            class="inline-flex items-center gap-1 text-sm font-medium text-kb-blue-electric hover:underline">
+            <flux:icon name="arrow-left" class="size-4" />
+            Kembali ke Action Plan
         </a>
     </div>
 
@@ -74,17 +76,16 @@
         </flux:card>
 
         <div class="flex justify-end gap-3">
-            <a href="{{ route('action-plan.index') }}">
-                <flux:button variant="subtle">Kembali ke Action Plan</flux:button>
-            </a>
+            <flux:button :href="route('action-plan.index')" wire:navigate variant="subtle">Kembali ke Action Plan</flux:button>
         </div>
     @else
         <form wire:submit="submit" class="space-y-6">
             {{-- Tanggal Eksekusi --}}
             <flux:card class="p-6 space-y-4 rounded-2xl border-kb-border bg-kb-surface-1">
-                <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">Tanggal Eksekusi</flux:heading>
                 <flux:field>
-                    <flux:input type="date" wire:model="checkin_date" />
+                    <flux:label class="font-display !text-lg !font-semibold text-kb-text-primary">Tanggal Eksekusi</flux:label>
+                    <flux:description>Kapan Anda selesai menjalankan action plan ini?</flux:description>
+                    <flux:input type="date" wire:model="checkin_date" max="{{ now()->format('Y-m-d') }}" />
                     <flux:error name="checkin_date" />
                 </flux:field>
             </flux:card>
@@ -105,6 +106,9 @@
             {{-- KPI Tercapai --}}
             <flux:card class="p-6 space-y-4 rounded-2xl border-kb-border bg-kb-surface-1">
                 <flux:heading level="2" class="font-display text-lg font-semibold text-kb-text-primary">KPI Tercapai?</flux:heading>
+                @if (! empty($actionPlan->target_kpi['metric']))
+                    <flux:text class="text-sm text-kb-text-muted">KPI yang dipantau: <strong>{{ $actionPlan->target_kpi['metric'] }}</strong></flux:text>
+                @endif
                 <flux:switch wire:model="kpi_achieved" label="Ya, target KPI tercapai" />
             </flux:card>
 
@@ -122,11 +126,10 @@
 
             {{-- Submit --}}
             <div class="flex justify-end gap-3">
-                <a href="{{ route('action-plan.index') }}">
-                    <flux:button variant="subtle">Batal</flux:button>
-                </a>
+                <flux:button :href="route('action-plan.index')" wire:navigate variant="subtle">Batal</flux:button>
                 <flux:button type="submit" variant="primary" class="btn-gradient-primary rounded-xl" wire:loading.attr="disabled" wire:target="submit">
-                    Simpan
+                    <span wire:loading.remove wire:target="submit">Simpan Laporan</span>
+                    <span wire:loading wire:target="submit">Menyimpan...</span>
                 </flux:button>
             </div>
         </form>

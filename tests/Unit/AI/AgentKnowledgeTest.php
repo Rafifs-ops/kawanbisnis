@@ -148,3 +148,18 @@ test('generate embedding calls embeddings api', function () {
 
     expect($knowledge->fresh()->embedding)->toBe([0.1, 0.2, 0.3]);
 });
+
+test('findSimilar returns no matches instead of failing when embeddings are unavailable', function () {
+    Embeddings::fake(function (): never {
+        throw new RuntimeException('Embeddings provider down');
+    });
+
+    AgentKnowledge::create([
+        'agent_type' => 'analytics',
+        'title' => 'Test Knowledge',
+        'content' => 'Test content',
+        'embedding' => [0.9, 0.1, 0.0],
+    ]);
+
+    expect(AgentKnowledge::findSimilar('analytics', 'test query'))->toHaveCount(0);
+});

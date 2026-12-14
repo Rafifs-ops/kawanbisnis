@@ -30,9 +30,35 @@ class GrowthGoal extends Model
     /** @use HasFactory<GrowthGoalFactory> */
     use HasFactory;
 
+    /**
+     * User-facing Indonesian labels for the stored goal_type values.
+     *
+     * @var array<string, string>
+     */
+    public const GOAL_LABELS = [
+        'Increase Sales' => 'Naikkan Omzet',
+        'Retention' => 'Tingkatkan Retensi',
+        'AOV' => 'Naikkan Nilai Pesanan (AOV)',
+        'Margin' => 'Tingkatkan Margin',
+    ];
+
     protected $casts = [
         'target_metrics' => 'array',
     ];
+
+    public static function labelFor(?string $goalType): string
+    {
+        if ($goalType === null || $goalType === '') {
+            return 'Diagnosis Bisnis';
+        }
+
+        return self::GOAL_LABELS[$goalType] ?? $goalType;
+    }
+
+    public function goalLabel(): string
+    {
+        return self::labelFor($this->goal_type);
+    }
 
     /** @return BelongsTo<BusinessPassport, $this> */
     public function businessPassport(): BelongsTo

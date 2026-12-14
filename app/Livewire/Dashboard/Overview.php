@@ -3,7 +3,9 @@
 namespace App\Livewire\Dashboard;
 
 use App\Models\BusinessPassport;
+use App\Models\BusinessSnapshot;
 use App\Models\GrowthDiagnosis;
+use App\Models\GrowthGoal;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -17,6 +19,12 @@ class Overview extends Component
 
     public ?GrowthDiagnosis $latestDiagnosis = null;
 
+    public ?GrowthDiagnosis $processingDiagnosis = null;
+
+    public ?BusinessSnapshot $latestSnapshot = null;
+
+    public ?BusinessSnapshot $previousSnapshot = null;
+
     /** @var Collection<int, GrowthDiagnosis> */
     public Collection $recentDiagnoses;
 
@@ -24,6 +32,10 @@ class Overview extends Component
     public array $timelineSteps = [];
 
     public ?string $activeGoal = null;
+
+    public bool $hasCompletedDiagnosis = false;
+
+    public bool $hasCheckIn = false;
 
     public function mount(): void
     {
@@ -36,18 +48,28 @@ class Overview extends Component
             return;
         }
 
-        $this->activeGoal = $this->passport->growthGoals()
+        $goalType = $this->passport->growthGoals()
             ->where('status', 'active')
             ->latest('id')
             ->value('goal_type');
+        $this->activeGoal = $goalType ? GrowthGoal::labelFor($goalType) : null;
+
+        $snapshots = $this->passport->snapshots()->latest('id')->take(2)->get();
+        $this->latestSnapshot = $snapshots->first();
+        $this->previousSnapshot = $snapshots->get(1);
 
         $this->recentDiagnoses = GrowthDiagnosis::whereHas('growthGoal', fn ($q) => $q->where('business_passport_id', $this->passport->id))
-            ->with(['growthGoal', 'actionPlans'])
-            ->latest()
+            ->with(['growthGoal', 'actionPlans.checkInFeedbacks'])
+            ->latest('id')
             ->take(3)
             ->get();
 
-        $this->latestDiagnosis = $this->recentDiagnoses->first();
+        $this->processingDiagnosis = $this->recentDiagnoses->firstWhere('status', 'processing');
+        $this->latestDiagnosis = $this->recentDiagnoses->firstWhere('status', 'completed');
+        $this->hasCompletedDiagnosis = $this->latestDiagnosis !== null;
+        $this->hasCheckIn = $this->recentDiagnoses
+            ->flatMap(fn (GrowthDiagnosis $diagnosis) => $diagnosis->actionPlans)
+            ->contains(fn ($plan) => $plan->checkInFeedbacks->isNotEmpty());
 
         if ($this->latestDiagnosis) {
             $this->timelineSteps = $this->buildTimeline($this->latestDiagnosis);
@@ -55,20 +77,37 @@ class Overview extends Component
     }
 
     /**
-     * Horizontal roadmap data: step title, date, status only.
+     * Percentage change between the latest and previous snapshot for a metric.
+     */
+    public function changePercent(string $metric): ?float
+    {
+        if ($this->latestSnapshot === null || $this->previousSnapshot === null) {
+            return null;
+        }
+
+        $previous = (float) $this->previousSnapshot->{$metric};
+
+        if ($previous <= 0) {
+            return null;
+        }
+
+        return round((((float) $this->latestSnapshot->{$metric}) - $previous) / $previous * 100, 1);
+    }
+
+    /**
+     * Horizontal roadmap data. A step only counts as done once its plan has a
+     * check-in; a past step without one is overdue rather than silently "done".
      *
      * @return list<array{title: string, date: string|null, status: string}>
      */
     private function buildTimeline(GrowthDiagnosis $diagnosis): array
     {
-        if ($diagnosis->status !== 'completed') {
-            return [];
-        }
-
         $today = now()->format('Y-m-d');
         $steps = [];
 
         foreach ($diagnosis->actionPlans->sortBy('priority_rank') as $plan) {
+            $planDone = $plan->checkInFeedbacks->isNotEmpty();
+
             foreach ($plan->steps ?? [] as $step) {
                 $date = $step['date'] ?? null;
 
@@ -79,7 +118,12 @@ class Overview extends Component
                 $steps[] = [
                     'title' => $step['title'],
                     'date' => $date,
-                    'status' => $date < $today ? 'done' : ($date === $today ? 'today' : 'pending'),
+                    'status' => match (true) {
+                        $planDone => 'done',
+                        $date === $today => 'today',
+                        $date < $today => 'overdue',
+                        default => 'pending',
+                    },
                 ];
             }
         }

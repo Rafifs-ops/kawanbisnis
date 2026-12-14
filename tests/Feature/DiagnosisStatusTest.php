@@ -160,3 +160,30 @@ it('does not retry when diagnosis is not failed', function () {
     Queue::assertNothingPushed();
     expect($diagnosis->fresh()->status)->toBe('completed');
 });
+
+it('flags a processing diagnosis without progress as stalled and lets the user retry it', function () {
+    Queue::fake();
+
+    $diagnosis = makeDiagnosis(['status' => 'processing']);
+    $diagnosis->forceFill(['updated_at' => now()->subMinutes(DiagnosisShow::STALLED_AFTER_MINUTES + 5)])->saveQuietly();
+
+    Livewire::test(DiagnosisShow::class, ['growthDiagnosis' => $diagnosis])
+        ->assertSet('isStalled', true)
+        ->assertSee('Proses tampaknya tertahan')
+        ->call('retry');
+
+    Queue::assertPushed(ProcessGrowthDiagnosisJob::class);
+});
+
+it('does not flag a recently started diagnosis as stalled', function () {
+    Queue::fake();
+
+    $diagnosis = makeDiagnosis(['status' => 'processing']);
+
+    Livewire::test(DiagnosisShow::class, ['growthDiagnosis' => $diagnosis])
+        ->assertSet('isStalled', false)
+        ->assertDontSee('Proses tampaknya tertahan')
+        ->call('retry');
+
+    Queue::assertNothingPushed();
+});
