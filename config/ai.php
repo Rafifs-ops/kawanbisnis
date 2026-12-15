@@ -147,7 +147,7 @@ return [
             'key' => env('OPENROUTER_API_KEY'),
             'models' => [
                 'text' => [
-                    'default' => env('OPENROUTER_TEXT_MODEL', 'meta/muse-ember-1.1:free'),
+                    'default' => env('OPENROUTER_TEXT_MODEL', 'deepseek/deepseek-v4.1-flash-1214'),
                 ],
                 'embeddings' => [
                     'default' => env('OPENROUTER_EMBEDDINGS_MODEL', 'nvidia/nemotron-3.5-embed-1b:free'),
