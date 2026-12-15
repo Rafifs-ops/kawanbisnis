@@ -441,12 +441,11 @@ PUBLIC PAGES (Guest Layout)
 
 AUTH PAGES (Auth Layout — Simple)
 ├── Login (/login)
-│   ├── Email/password form
-│   ├── Google OAuth button
-│   └── Passkey login button
+│   ├── Google OAuth button (primary)
+│   └── Email/password form (collapsed)
 ├── Register (/register)
-│   ├── Name/email/password form
-│   └── Google OAuth button
+│   ├── Google OAuth button (primary)
+│   └── Name/email/password form (collapsed)
 ├── Forgot Password (/forgot-password)
 ├── Reset Password (/reset-password/{token})
 ├── Verify Email (/email/verify)

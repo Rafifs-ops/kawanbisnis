@@ -59,3 +59,38 @@ test('existing email users have their google account linked without losing verif
     expect($user->email_verified_at)->not->toBeNull();
     $this->assertAuthenticatedAs($user);
 });
+
+test('auth screens lead with google and keep the email form collapsed', function (string $routeName) {
+    $this->get(route($routeName))
+        ->assertOk()
+        ->assertSeeInOrder([route('auth.google'), 'data-test="email-disclosure"', 'name="email"'], false)
+        ->assertDontSee('data-test="email-disclosure" open', false);
+})->with(['login', 'register']);
+
+test('the email form is expanded again after a failed submission', function (string $routeName, string $submitRouteName) {
+    $this->from(route($routeName))
+        ->followingRedirects()
+        ->post(route($submitRouteName), ['email' => 'unknown@example.com', 'password' => 'wrong-password'])
+        ->assertOk()
+        ->assertSee('data-test="email-disclosure" open', false);
+})->with([
+    'login' => ['login', 'login.store'],
+    'register' => ['register', 'register.store'],
+]);
+
+test('the email form is expanded after a password reset', function () {
+    $this->withSession(['status' => 'Password reset.'])
+        ->get(route('login'))
+        ->assertSee('data-test="email-disclosure" open', false);
+});
+
+test('a failed google login shows an error on the login screen', function () {
+    Socialite::fake('google', fn () => throw new Exception('Access denied'));
+
+    $this->followingRedirects()
+        ->get('/auth/google/callback')
+        ->assertOk()
+        ->assertSee('Gagal login menggunakan Google.');
+
+    $this->assertGuest();
+});
